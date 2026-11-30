@@ -78,7 +78,6 @@
   let remainingMs = 0;
   let deadline = 0;
   let seconds = 2;
-  let selectedNumbers = [12, 13, 14, 15, 16, 17, 18, 19];
   let hadLocalSnapshot = false;
 
   function toast(message) {
@@ -148,25 +147,7 @@
   }
 
   function available() {
-    return bank.filter((question) => question.type === mode && (mode !== 'std' || !question.group || selectedNumbers.includes(Number(question.group))));
-  }
-
-  function renderNumbers() {
-    const host = $('#num-grid');
-    if (!host) return;
-    host.innerHTML = '';
-    for (let number = 12; number <= 19; number += 1) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `num-chip${selectedNumbers.includes(number) ? ' active' : ''}`;
-      button.textContent = number;
-      button.onclick = () => {
-        selectedNumbers = selectedNumbers.includes(number) ? selectedNumbers.filter((item) => item !== number) : [...selectedNumbers, number];
-        renderNumbers();
-        renderSetup();
-      };
-      host.append(button);
-    }
+    return bank.filter((question) => question.type === mode);
   }
 
   function renderSetup() {
@@ -174,10 +155,6 @@
     $('#bank-total').textContent = count;
     $('#start-btn').disabled = count === 0;
     $('#start-btn').style.opacity = count ? '1' : '.55';
-    const requested = Math.max(1, Number($('#question-count').value) || 20);
-    const progress = Math.min(100, Math.round(count / requested * 100));
-    $('#speed-progress-value').textContent = `${progress}%`;
-    $('#speed-progress-overview').style.setProperty('--speed-progress', `${progress}%`);
   }
 
   function makeChoices(question) {
@@ -216,9 +193,8 @@
   function start() {
     const pool = available();
     if (!pool.length) { toast('当前模式没有可用题目，请先添加或恢复题库'); return; }
-    const count = Math.max(1, Math.min(120, Math.floor(Number($('#question-count').value)) || 20));
     seconds = Math.max(.5, Math.min(60, Number($('#limit-input').value) || 2));
-    deck = shuffle(pool).slice(0, Math.min(count, pool.length));
+    deck = shuffle(pool);
     $('#setup-view').hidden = true;
     $('#play-view').hidden = false;
     $('#play-mode-label').textContent = MODES[mode];
@@ -391,10 +367,9 @@
     $('#mode-grid').querySelectorAll('[data-mode]').forEach((button) => button.onclick = () => {
       mode = button.dataset.mode;
       $('#mode-grid').querySelectorAll('[data-mode]').forEach((item) => item.classList.toggle('active', item === button));
-      $('#num-selector').hidden = mode !== 'std'; renderSetup();
+      renderSetup();
     });
     $('#start-btn').onclick = start;
-    $('#question-count').oninput = renderSetup;
     $('#quit-btn').onclick = reset;
     $('#open-bank').onclick = openBank;
     $('#close-bank').onclick = closeBank;
@@ -413,6 +388,6 @@
     });
   }
 
-  function init() { load(); bind(); renderNumbers(); renderSetup(); syncCloud(); }
+  function init() { load(); bind(); renderSetup(); syncCloud(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
