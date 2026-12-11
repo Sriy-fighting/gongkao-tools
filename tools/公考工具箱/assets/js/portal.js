@@ -6,7 +6,7 @@
     exam:      { name: '套卷分数计算',   path: '../公考助手/index.html?v=20261115-remove-modules' },
     essay:     { name: '申论方格纸', path: '../申论方格纸/index.html?v=20261115-remove-modules' },
     speed:     { name: '速算练习',   path: '../资料训练/index.html?v=20261115-remove-modules' },
-    knowledge50: { name: '常识30天', path: '../公考常识50天/index.html?v=20261115-remove-modules' }
+    knowledge50: { name: '常识60天', path: '../公考常识50天/index.html?v=20261211-60-day-plan' }
   };
 
   // Leave the initial view unset so the first explicit route also initializes
@@ -26,12 +26,12 @@
     exam: '模考记分',
     essay: '申论写作',
     speed: '速算练习',
-    knowledge50: '常识30天'
+    knowledge50: '常识60天'
   };
   var RENAMED_TOOL_NAMES = {
     dashboard: '行旅台',
     speed: '数理驿道',
-    knowledge50: '常识50天'
+    knowledge50: '常识60天'
   };
   var toolNames = {};
   var syncInterval = null;

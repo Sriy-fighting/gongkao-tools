@@ -28,24 +28,24 @@ function load(saved = {}) {
   };
 }
 
-test('all 494 points in 81 sections are learned once in 20 days and swept once in 10 days', () => {
+test('all 494 points in 81 sections are learned once in 50 days and swept once in 10 days', () => {
   const { read } = load();
   const model = read('MODEL');
   const sections = Object.values(model.sections);
   const days = Object.values(model.schedule);
   assert.equal(sections.length, 81);
   assert.equal(sections.reduce((sum, section) => sum + section.items.filter(item => item.type === 'item').length, 0), 494);
-  assert.deepEqual(Object.keys(model.schedule).map(Number), Array.from({ length: 30 }, (_, i) => i + 1));
+  assert.deepEqual(Object.keys(model.schedule).map(Number), Array.from({ length: 60 }, (_, i) => i + 1));
   const gids = sections.map(section => section.gid).sort((a, b) => a - b);
   assert.deepEqual(days.flatMap(day => day.learn).sort((a, b) => a - b), gids);
   assert.deepEqual(days.flatMap(day => day.sweep?.gids || []).sort((a, b) => a - b), gids);
-  for (let d = 1; d <= 30; d++) {
+  for (let d = 1; d <= 60; d++) {
     const day = model.schedule[d];
-    assert.equal(day.learn.length > 0, d <= 20);
-    assert.equal(Boolean(day.sweep), d > 20);
-    if (d <= 20) {
+    assert.equal(day.learn.length > 0, d <= 50);
+    assert.equal(Boolean(day.sweep), d > 50);
+    if (d <= 50) {
       const count = day.learn.reduce((sum, gid) => sum + model.sections[gid].count, 0);
-      assert.ok(count >= 18 && count <= 30, `day ${d} load ${count}`);
+      assert.ok(count >= 1 && count <= 24, `day ${d} load ${count}`);
     }
     assert.ok(read(`requiredKeys(${d}).length`) > 0);
     assert.equal(read(`cellHTML(${d})`).includes('undefined'), false);
@@ -57,7 +57,7 @@ test('every due review uses its new learning day and does not duplicate that day
   const { schedule } = read('MODEL');
   const offsets = read('REVIEW_OFFSETS');
   assert.deepEqual(offsets, [1, 2, 4, 7, 15]);
-  for (let d = 1; d <= 30; d++) {
+  for (let d = 1; d <= 60; d++) {
     const day = schedule[d];
     const expected = offsets.flatMap(off => {
       const source = schedule[d - off];
@@ -72,7 +72,7 @@ test('every due review uses its new learning day and does not duplicate that day
 
 test('all 43 original law images remain reachable once, within the first 15 days', () => {
   const { read } = load();
-  const images = Array.from({ length: 30 }, (_, i) => read(`lawImagesForDay(${i + 1})`));
+  const images = Array.from({ length: 60 }, (_, i) => read(`lawImagesForDay(${i + 1})`));
   assert.deepEqual(images.flat(), Array.from({ length: 43 }, (_, i) => i + 1));
   assert.equal(images.slice(15).flat().length, 0);
   for (const image of images.flat()) {
@@ -91,13 +91,13 @@ test('legacy additions migrate all 50 days once and retain text, IDs and complet
   assert.equal(migrated.items.length, 50);
   for (let i = 0; i < 50; i++) {
     const source = items[i];
-    assert.equal(migrated.items[i].day, source.day <= 40 ? Math.ceil(source.day / 2) : source.day - 20);
+    assert.equal(migrated.items[i].day, source.day);
     assert.equal(migrated.items[i].text, source.text);
     assert.equal(migrated.items[i].id, source.id);
   }
   assert.equal(first.read('checks.l0'), true);
   assert.equal(first.read("checks[customCompleteKey('item-50')]"), true);
-  assert.ok(first.read('requiredKeys(30)').includes('custom-item-50'));
+  assert.ok(first.read('requiredKeys(50)').includes('custom-item-50'));
   // Reading a legacy snapshot must not make it newer than an incoming cloud snapshot.
   assert.equal(first.writes.length, 0);
   const second = load({ ...saved, 'gk50:custom-content': migrated });
@@ -115,16 +115,16 @@ test('new additions keep their chosen day, and invalid legacy days are rejected'
   const { read } = load();
   const item = { id: 'new', day: 30, title: 'New', text: 'New 【point】' };
   assert.equal(read(`normalizeCustomContent(${JSON.stringify({ version: 2, items: [item] })}).items[0].day`), 30);
-  for (const day of [0, -1, 1.5, 51]) {
+  for (const day of [0, -1, 1.5, 61]) {
     assert.equal(read(`normalizeCustomContent(${JSON.stringify({ version: 1, items: [{ ...item, day }] })}).items.length`), 0);
   }
 });
 
 test('new review checks cannot inherit old day checks; content edits invalidate both formats', () => {
   const { run, read } = load({ 'gk50:checks': { l0: true, 'r2-0-1': true, 's41-0': true, l1: true } });
-  assert.ok(read('requiredKeys(2)').includes('r30d2-0-1'));
+  assert.ok(read('requiredKeys(2)').includes('r60d2-0-1'));
   assert.equal(read("!!checks[reviewCheckKey(2,0,1)]"), false);
-  run("checks['r30d2-0-1']=true; checks['s30d21-0']=true; invalidateSectionChecks(0)");
+  run("checks['r60d2-0-1']=true; checks['s60d51-0']=true; invalidateSectionChecks(0)");
   assert.deepEqual(read('checks'), { l1: true });
 });
 
