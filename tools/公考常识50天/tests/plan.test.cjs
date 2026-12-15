@@ -33,12 +33,16 @@ test('all 494 points in 81 sections are learned once in 50 days and swept once i
   const model = read('MODEL');
   const sections = Object.values(model.sections);
   const days = Object.values(model.schedule);
+  const initialLearningDays = read('initialLearningDays');
+  const learningDays = read('learningDays');
   assert.equal(sections.length, 81);
   assert.equal(sections.reduce((sum, section) => sum + section.items.filter(item => item.type === 'item').length, 0), 494);
   assert.deepEqual(Object.keys(model.schedule).map(Number), Array.from({ length: 60 }, (_, i) => i + 1));
   const gids = sections.map(section => section.gid).sort((a, b) => a - b);
   assert.deepEqual(days.flatMap(day => day.learn).sort((a, b) => a - b), gids);
   assert.deepEqual(days.flatMap(day => day.sweep?.gids || []).sort((a, b) => a - b), gids);
+  assert.deepEqual(learningDays.slice(0, 38), initialLearningDays.slice(12));
+  assert.deepEqual(learningDays.slice(38), initialLearningDays.slice(0, 12));
   for (let d = 1; d <= 60; d++) {
     const day = model.schedule[d];
     assert.equal(day.learn.length > 0, d <= 50);
@@ -56,7 +60,7 @@ test('every due review uses its new learning day and does not duplicate that day
   const { read } = load();
   const { schedule } = read('MODEL');
   const offsets = read('REVIEW_OFFSETS');
-  assert.deepEqual(offsets, [1, 2, 4, 7, 15]);
+  assert.deepEqual(offsets, [2, 7, 15]);
   for (let d = 1; d <= 60; d++) {
     const day = schedule[d];
     const expected = offsets.flatMap(off => {
@@ -121,10 +125,18 @@ test('new additions keep their chosen day, and invalid legacy days are rejected'
 });
 
 test('new review checks cannot inherit old day checks; content edits invalidate both formats', () => {
-  const { run, read } = load({ 'gk50:checks': { l0: true, 'r2-0-1': true, 's41-0': true, l1: true } });
-  assert.ok(read('requiredKeys(2)').includes('r60d2-0-1'));
-  assert.equal(read("!!checks[reviewCheckKey(2,0,1)]"), false);
-  run("checks['r60d2-0-1']=true; checks['s60d51-0']=true; invalidateSectionChecks(0)");
+  const probe = load();
+  const sourceGid = probe.read('MODEL.schedule[1].learn[0]');
+  const { run, read } = load({ 'gk50:checks': {
+    [`l${sourceGid}`]: true,
+    [`r2-${sourceGid}-1`]: true,
+    [`s41-${sourceGid}`]: true,
+    l1: true
+  } });
+  const reviewKey = `r60d3-${sourceGid}-2`;
+  assert.ok(read('requiredKeys(3)').includes(reviewKey));
+  assert.equal(read(`!!checks[reviewCheckKey(3,${sourceGid},2)]`), false);
+  run(`checks['${reviewKey}']=true; checks['s60d51-${sourceGid}']=true; invalidateSectionChecks(${sourceGid})`);
   assert.deepEqual(read('checks'), { l1: true });
 });
 

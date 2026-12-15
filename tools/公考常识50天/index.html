@@ -414,13 +414,13 @@ footer{text-align:center; color:#a3967c; font-size:12px; margin-top:30px; line-h
     <div class="kicker">行测常识判断 · 考点背诵</div>
     <h1><span class="seal">六十</span>公考常识背诵计划</h1>
     <div class="sub">历 史 &nbsp;·&nbsp; 人 文 &nbsp;·&nbsp; 科 技 &nbsp;·&nbsp; 地 理 &nbsp;·&nbsp; 经 济 &nbsp;·&nbsp; 法 律</div>
-    <div class="tip">前 50 天分节学新，每天约 10 条；后 10 天模块总复习。43 张法律导图按每天 3 张穿插学习，学后第 1、2、4、7、15 天安排到期复习</div>
+    <div class="tip">前 50 天分节学新，每天约 10 条；后 10 天模块总复习。43 张法律导图按每天 3 张穿插学习，学后第 2、7、15 天安排到期复习</div>
     <div class="stats">
       <div class="stat"><b>60<span style="font-size:15px"> 天</span></b><span>背诵周期</span></div>
       <div class="stat"><b id="pointCountStat">494</b><span>考点条目</span></div>
       <div class="stat"><b>81</b><span>知识小节</span></div>
       <div class="stat"><b>43</b><span>法律图片</span></div>
-      <div class="stat"><b>5</b><span>轮复习节点</span></div>
+      <div class="stat"><b>3</b><span>轮复习节点</span></div>
       <div class="stat"><b>6</b><span>大模块</span></div>
     </div>
   </header>
@@ -475,11 +475,9 @@ footer{text-align:center; color:#a3967c; font-size:12px; margin-top:30px; line-h
         <h4>60 天计划复习节点</h4>
         <table>
           <tr><th>当天睡前</th><td>5 分钟快速扫描当天新学内容</td></tr>
-          <tr><td class="hl">第 1 轮</td><td>学后第 <b>1</b> 天</td></tr>
-          <tr><td class="hl">第 2 轮</td><td>学后第 <b>2</b> 天</td></tr>
-          <tr><td class="hl">第 3 轮</td><td>学后第 <b>4</b> 天</td></tr>
-          <tr><td class="hl">第 4 轮</td><td>学后第 <b>7</b> 天</td></tr>
-          <tr><td class="hl">第 5 轮</td><td>学后第 <b>15</b> 天</td></tr>
+          <tr><td class="hl">第 1 轮</td><td>学后第 <b>2</b> 天</td></tr>
+          <tr><td class="hl">第 2 轮</td><td>学后第 <b>7</b> 天</td></tr>
+          <tr><td class="hl">第 3 轮</td><td>学后第 <b>15</b> 天</td></tr>
         </table>
       </div>
     </div>
@@ -549,18 +547,24 @@ const PSHORT=['历史','人文','科技','地理','经济'];
 const PCOLOR=['#b14b3a','#4d6178','#2f756b','#7a8a4d','#a87c2f'];
 const PCLS=['p0','p1','p2','p3','p4'];
 const TOTAL_DAYS=60;
-const REVIEW_OFFSETS=[1,2,4,7,15];
+const REVIEW_OFFSETS=[2,7,15];
 const LEARNING_DAYS=50;
 const SWEEP_DAYS=10;
+const RESTART_SKIP_DAYS=12;
 const LEGACY_SCHEDULE=MODEL.schedule;
 const learningGroups=Object.values(LEGACY_SCHEDULE).flatMap(day=>day.learn);
 const sweeps=Object.values(LEGACY_SCHEDULE).filter(day=>day.sweep).map(day=>day.sweep);
 const originalReviews=Object.values(LEGACY_SCHEDULE).flatMap(day=>day.reviews);
-MODEL.schedule={};
+const initialLearningDays=[];
 for(let day=1;day<=LEARNING_DAYS;day++){
   const start=Math.floor((day-1)*learningGroups.length/LEARNING_DAYS);
   const end=Math.floor(day*learningGroups.length/LEARNING_DAYS);
-  MODEL.schedule[day]={learn:learningGroups.slice(start,end),reviews:[],sweep:null};
+  initialLearningDays.push(learningGroups.slice(start,end));
+}
+const learningDays=initialLearningDays.slice(RESTART_SKIP_DAYS).concat(initialLearningDays.slice(0,RESTART_SKIP_DAYS));
+MODEL.schedule={};
+for(let day=1;day<=LEARNING_DAYS;day++){
+  MODEL.schedule[day]={learn:learningDays[day-1],reviews:[],sweep:null};
 }
 for(let index=0;index<SWEEP_DAYS;index++){
   MODEL.schedule[LEARNING_DAYS+index+1]={learn:[],reviews:[],sweep:sweeps[index]};
