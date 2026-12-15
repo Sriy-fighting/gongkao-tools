@@ -562,6 +562,11 @@ for(let day=1;day<=LEARNING_DAYS;day++){
   initialLearningDays.push(learningGroups.slice(start,end));
 }
 const learningDays=initialLearningDays.slice(RESTART_SKIP_DAYS).concat(initialLearningDays.slice(0,RESTART_SKIP_DAYS));
+for(const day of learningDays){
+  const qingIndex=day.indexOf(19);
+  if(qingIndex>=0) day.splice(qingIndex,1);
+}
+learningDays[LEARNING_DAYS-1].push(19);
 MODEL.schedule={};
 for(let day=1;day<=LEARNING_DAYS;day++){
   MODEL.schedule[day]={learn:learningDays[day-1],reviews:[],sweep:null};

@@ -43,6 +43,8 @@ test('all 494 points in 81 sections are learned once in 50 days and swept once i
   assert.deepEqual(days.flatMap(day => day.sweep?.gids || []).sort((a, b) => a - b), gids);
   assert.deepEqual(learningDays.slice(0, 38), initialLearningDays.slice(12));
   assert.deepEqual(learningDays.slice(38), initialLearningDays.slice(0, 12));
+  assert.ok(learningDays.at(-1).includes(19), 'Qing should be learned on day 50');
+  assert.equal(learningDays.flat().filter(gid => gid === 19).length, 1);
   for (let d = 1; d <= 60; d++) {
     const day = model.schedule[d];
     assert.equal(day.learn.length > 0, d <= 50);
