@@ -79,7 +79,7 @@ test('every due review uses its new learning day and does not duplicate that day
 test('all 43 original law images remain reachable once, within the first 15 days', () => {
   const { read } = load();
   const images = Array.from({ length: 60 }, (_, i) => read(`lawImagesForDay(${i + 1})`));
-  assert.deepEqual(images.flat(), Array.from({ length: 43 }, (_, i) => i + 1));
+  assert.deepEqual(images.flat(), Array.from({ length: 25 }, (_, i) => i + 19).concat(Array.from({ length: 18 }, (_, i) => i + 1)));
   assert.equal(images.slice(15).flat().length, 0);
   for (const image of images.flat()) {
     assert.ok(existsSync(path.resolve(path.dirname(pagePath), read(`lawImageSrc(${image})`))));

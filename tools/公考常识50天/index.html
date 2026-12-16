@@ -587,6 +587,7 @@ const SWEEP_SHORT={21:'历史（上）',22:'历史（下）',23:'人文（一）
 const LAW_IMAGE_COUNT=43;
 const LAW_IMAGE_BASE='../法律常识50天/images/day-';
 const LAW_BATCH_SIZE=3;
+const LAW_IMAGE_ORDER=Array.from({length:25},(_,i)=>i+19).concat(Array.from({length:18},(_,i)=>i+1));
 const PX='gk50:';
 const store={get(k,d){try{const v=localStorage.getItem(PX+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){localStorage.setItem(PX+k,JSON.stringify(v));if(window.SyncStore&&window.SyncStore.writeData)window.SyncStore.writeData(PX+k,v);}};
 let checks=store.get('checks',{});
@@ -860,7 +861,7 @@ function lawImageSrc(d){
 function lawImagesForDay(d){
   const start=(d-1)*LAW_BATCH_SIZE+1;
   if(start>LAW_IMAGE_COUNT) return [];
-  return Array.from({length:Math.min(LAW_BATCH_SIZE,LAW_IMAGE_COUNT-start+1)},(_,i)=>start+i);
+  return Array.from({length:Math.min(LAW_BATCH_SIZE,LAW_IMAGE_COUNT-start+1)},(_,i)=>LAW_IMAGE_ORDER[start-1+i]);
 }
 function lawHTML(d){
   const images=lawImagesForDay(d);
