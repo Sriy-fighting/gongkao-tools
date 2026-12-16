@@ -33,7 +33,6 @@ test('all 494 points in 81 sections are learned once in 50 days and swept once i
   const model = read('MODEL');
   const sections = Object.values(model.sections);
   const days = Object.values(model.schedule);
-  const initialLearningDays = read('initialLearningDays');
   const learningDays = read('learningDays');
   assert.equal(sections.length, 81);
   assert.equal(sections.reduce((sum, section) => sum + section.items.filter(item => item.type === 'item').length, 0), 494);
@@ -41,17 +40,21 @@ test('all 494 points in 81 sections are learned once in 50 days and swept once i
   const gids = sections.map(section => section.gid).sort((a, b) => a - b);
   assert.deepEqual(days.flatMap(day => day.learn).sort((a, b) => a - b), gids);
   assert.deepEqual(days.flatMap(day => day.sweep?.gids || []).sort((a, b) => a - b), gids);
-  assert.deepEqual(learningDays.slice(0, 38), initialLearningDays.slice(12));
-  assert.deepEqual(learningDays.slice(38), initialLearningDays.slice(0, 12));
-  assert.ok(learningDays.at(-1).includes(19), 'Qing should be learned on day 50');
+  assert.ok(learningDays.slice(0, 38).flat().every(gid => gid >= 20), 'non-history modules should stay first');
+  assert.deepEqual(learningDays.slice(38, 49).flat().sort((a, b) => a - b), Array.from({ length: 19 }, (_, i) => i));
+  assert.deepEqual(learningDays[49], [19], 'Qing should be learned alone on day 50');
   assert.equal(learningDays.flat().filter(gid => gid === 19).length, 1);
+  const learningLoads = learningDays.map(day => day.reduce((sum, gid) => sum + model.sections[gid].count, 0));
+  assert.ok(learningLoads.slice(0, 38).every(load => load >= 6 && load <= 15));
+  assert.ok(learningLoads.slice(38, 49).every(load => load >= 6 && load <= 13));
+  assert.equal(learningLoads[49], 5);
   for (let d = 1; d <= 60; d++) {
     const day = model.schedule[d];
     assert.equal(day.learn.length > 0, d <= 50);
     assert.equal(Boolean(day.sweep), d > 50);
     if (d <= 50) {
       const count = day.learn.reduce((sum, gid) => sum + model.sections[gid].count, 0);
-      assert.ok(count >= 1 && count <= 24, `day ${d} load ${count}`);
+      assert.ok(count >= 5 && count <= 15, `day ${d} load ${count}`);
     }
     assert.ok(read(`requiredKeys(${d}).length`) > 0);
     assert.equal(read(`cellHTML(${d})`).includes('undefined'), false);

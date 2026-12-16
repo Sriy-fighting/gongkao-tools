@@ -550,23 +550,37 @@ const TOTAL_DAYS=60;
 const REVIEW_OFFSETS=[2,7,15];
 const LEARNING_DAYS=50;
 const SWEEP_DAYS=10;
-const RESTART_SKIP_DAYS=12;
 const LEGACY_SCHEDULE=MODEL.schedule;
 const learningGroups=Object.values(LEGACY_SCHEDULE).flatMap(day=>day.learn);
 const sweeps=Object.values(LEGACY_SCHEDULE).filter(day=>day.sweep).map(day=>day.sweep);
 const originalReviews=Object.values(LEGACY_SCHEDULE).flatMap(day=>day.reviews);
-const initialLearningDays=[];
-for(let day=1;day<=LEARNING_DAYS;day++){
-  const start=Math.floor((day-1)*learningGroups.length/LEARNING_DAYS);
-  const end=Math.floor(day*learningGroups.length/LEARNING_DAYS);
-  initialLearningDays.push(learningGroups.slice(start,end));
+function balanceSectionsByLoad(sectionIds,dayCount){
+  const target=sectionIds.reduce((sum,gid)=>sum+MODEL.sections[gid].count,0)/dayCount;
+  const best=Array.from({length:dayCount+1},()=>Array(sectionIds.length+1).fill(null));
+  best[0][0]={cost:0,start:0};
+  for(let days=1;days<=dayCount;days++){
+    for(let end=days;end<=sectionIds.length;end++){
+      let load=0;
+      for(let start=end-1;start>=days-1;start--){
+        load+=MODEL.sections[sectionIds[start]].count;
+        const previous=best[days-1][start];
+        if(!previous) continue;
+        const candidate={cost:previous.cost+(load-target)**2,start};
+        if(!best[days][end]||candidate.cost<best[days][end].cost) best[days][end]=candidate;
+      }
+    }
+  }
+  const days=[];
+  let end=sectionIds.length;
+  for(let day=dayCount;day>0;day--){
+    const start=best[day][end].start;
+    days[day-1]=sectionIds.slice(start,end);
+    end=start;
+  }
+  return days;
 }
-const learningDays=initialLearningDays.slice(RESTART_SKIP_DAYS).concat(initialLearningDays.slice(0,RESTART_SKIP_DAYS));
-for(const day of learningDays){
-  const qingIndex=day.indexOf(19);
-  if(qingIndex>=0) day.splice(qingIndex,1);
-}
-learningDays[LEARNING_DAYS-1].push(19);
+const learningDays=balanceSectionsByLoad(learningGroups.filter(gid=>gid>=20),38)
+  .concat(balanceSectionsByLoad(learningGroups.filter(gid=>gid<19),11),[[19]]);
 MODEL.schedule={};
 for(let day=1;day<=LEARNING_DAYS;day++){
   MODEL.schedule[day]={learn:learningDays[day-1],reviews:[],sweep:null};
